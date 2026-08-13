@@ -6,7 +6,7 @@
  * Runs every hour from 6 AM → 9 PM (16 phases × 6 articles = 96/day).
  *
  * Pipeline:
- *   1. Fetches ~10 articles each from India & World via NewsAPI
+ *   1. Fetches ~10 articles from India & ~5 articles from World via NewsAPI
  *   2. Deduplicates across both pools
  *   3. AI ranks and selects the 6 most important stories
  *   4. AI summarises each (~60 words) + assigns a category
@@ -31,6 +31,28 @@ const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 // ── Gemini client ─────────────────────────────────────────────
 const genAI = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
 
+//
+let callCount = 0;
+
+function selectModel(models) {
+  if (callCount == 0 || callCount == 1) {
+    callCount++;
+    return models[0];
+  }
+  else if (callCount == 2 || callCount == 3) {
+    callCount++;
+    return models[1];
+  }
+  else if (callCount == 4) {
+    callCount++;
+    return models[2];
+  }
+  else if (callCount == 5) {
+    callCount = 0;
+    return models[2];
+  }
+}
+
 // ── Rate-limit cooldown tracker (module-level, persists across calls) ──
 const rateLimitedAt = new Map();          // modelName → Date.now() when 429 hit
 const RATE_LIMIT_COOLDOWN_MS = 61_000;    // 61 seconds
@@ -54,20 +76,19 @@ function markRateLimited(modelName) {
 const MODELS = [
   'gemini-3.5-flash',
   'gemini-3.1-flash-lite',
+  'gemini 3.1 Pro',
+  'gemini 3 Flash',
   'gemini-2.5-pro',
   'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
+  'gemini-2.5-flash-lite'
 ];
 
 // ── Fetch sources (only India & World) ───────────────────────
 const FETCH_SOURCES = [
-  { name: 'India', endpoint: 'everything', params: { q: 'India', sortBy: 'publishedAt', language: 'en' } },
-  { name: 'World', endpoint: 'top-headlines', params: { category: 'general' } },
+  { name: 'India', endpoint: 'everything', params: { q: 'India', sortBy: 'publishedAt', language: 'en', pageSize: String(10) } },
+  { name: 'World', endpoint: 'top-headlines', params: { category: 'general', sortBy: 'publishedAt', pageSize: String(5) } },
 ];
 
-const MAX_ARTICLES_PER_SOURCE = 10;  // fetch 10 from each = ~20 article pool
 const ARTICLES_PER_RUN = 6;          // AI picks the top 6
 
 // ── Valid categories AI can assign ───────────────────────────
@@ -85,7 +106,6 @@ async function fetchFromNewsAPI(sourceConfig) {
   const { endpoint, params } = sourceConfig;
   const qs = new URLSearchParams({
     ...params,
-    pageSize: String(MAX_ARTICLES_PER_SOURCE),
     apiKey: NEWS_API_KEY,
   });
 
@@ -104,36 +124,26 @@ async function fetchFromNewsAPI(sourceConfig) {
 }
 
 /**
- * Generic Gemini call with model fallback (no grounding).
  * Used for ranking — doesn't need web search.
  */
 async function callGemini(prompt) {
   if (!genAI) return null;
 
-  for (const modelName of MODELS) {
-    if (!isModelAvailable(modelName)) continue;
+  const modelName = MODELS[0]
 
-    try {
-      const response = await genAI.models.generateContent({
-        model: modelName,
-        contents: prompt,
-      });
+  try {
+    const response = await genAI.models.generateContent({
+      model: modelName,
+      contents: prompt,
+    });
 
-      const text = response?.text?.trim();
-      if (text) {
-        console.log(`  🧠  AI responded via ${modelName}`);
-        return text;
-      }
-    } catch (err) {
-      const is429 = err.message?.includes('429') || err.message?.includes('RESOURCE_EXHAUSTED');
-      if (is429) {
-        console.log(`  ⚠️  ${modelName} rate-limited — cooldown 61s`);
-        markRateLimited(modelName);
-      } else {
-        console.log(`  ⚠️  ${modelName} failed — trying next…`);
-      }
-      continue;
+    const text = response?.text?.trim();
+    if (text) {
+      console.log(`  🧠  AI responded via ${modelName}`);
+      return text;
     }
+  } catch (err) {
+    console.log(`  ⚠️  ${modelName} failed`);
   }
   return null;
 }
@@ -144,55 +154,38 @@ async function callGemini(prompt) {
  */
 async function callGeminiWithGrounding(prompt) {
   if (!genAI) return null;
+  const modelName = selectModel(MODELS);
+  // Try WITH grounding
+  try {
+    const response = await genAI.models.generateContent({
+      model: modelName,
+      contents: prompt,
+      config: { tools: [{ googleSearch: {} }] },
+    });
 
-  for (const modelName of MODELS) {
-    if (!isModelAvailable(modelName)) continue;
-
-    // Try WITH grounding
-    try {
-      const response = await genAI.models.generateContent({
-        model: modelName,
-        contents: prompt,
-        config: { tools: [{ googleSearch: {} }] },
-      });
-
-      const text = response?.text?.trim();
-      if (text) {
-        console.log(`  ✨  Summarised with ${modelName} + Search Grounding`);
-        return text;
-      }
-    } catch (err) {
-      const is429 = err.message?.includes('429') || err.message?.includes('RESOURCE_EXHAUSTED');
-      if (is429) {
-        console.log(`  ⚠️  ${modelName} rate-limited — cooldown 61s`);
-        markRateLimited(modelName);
-        continue;
-      }
-      console.log(`  ⚠️  ${modelName} grounding failed — retrying without grounding…`);
+    const text = response?.text?.trim();
+    if (text) {
+      console.log(`  ✨  Summarised with ${modelName} + Search Grounding`);
+      return text;
     }
+  } catch (err) {
+    console.log(`  ⚠️  ${modelName} failed`);
+  }
 
-    // Try WITHOUT grounding
-    try {
-      const response = await genAI.models.generateContent({
-        model: modelName,
-        contents: prompt,
-      });
+  // Try WITHOUT grounding
+  try {
+    const response = await genAI.models.generateContent({
+      model: modelName,
+      contents: prompt,
+    });
 
-      const text = response?.text?.trim();
-      if (text) {
-        console.log(`  ✨  Summarised with ${modelName} (no grounding)`);
-        return text;
-      }
-    } catch (err) {
-      const is429 = err.message?.includes('429') || err.message?.includes('RESOURCE_EXHAUSTED');
-      if (is429) {
-        console.log(`  ⚠️  ${modelName} rate-limited — cooldown 61s`);
-        markRateLimited(modelName);
-      } else {
-        console.log(`  ⚠️  ${modelName} failed — trying next model…`);
-      }
-      continue;
+    const text = response?.text?.trim();
+    if (text) {
+      console.log(`  ✨  Summarised with ${modelName} (no grounding)`);
+      return text;
     }
+  } catch (err) {
+    console.log(`  ⚠️  ${modelName} failed`);
   }
   return null;
 }
@@ -293,9 +286,11 @@ INSTRUCTIONS:
    - It must create genuine curiosity or urgency — make someone stop scrolling
    - Never clickbait — it must be honest and specific
    - Use a hook: a surprising number, a human angle, or a tension
+   - headline will be read by Indian Public so, choose word that must be understandable to the indian public
+   - Headline must sense logical and complete
 
 4. WRITE THE 60-WORD SUMMARY:
-   - Exactly 60 words (±3 words tolerance)
+   - Under 50-70 words (±3 words tolerance)
    - Open with the most gripping fact, data point, or human detail you found from your research
    - Every sentence must earn its place — zero filler, zero generic phrases
    - Include at least 1 specific data point or statistic from your research
@@ -303,6 +298,8 @@ INSTRUCTIONS:
    - End with a line that leaves the reader thinking or feeling something
    - Write as if explaining to a smart friend — clear, vivid, compelling
    - The summary must contain information BEYOND what the snippet provides
+   - article will be read by Indian Public so, choose word that must be understandable to the indian public
+   - article must sense logical and complete
 
 RESPOND IN THIS EXACT FORMAT (no markdown, no extra text):
 CATEGORY: <category>
@@ -478,6 +475,7 @@ async function processArticle(raw) {
  * Run the full fetch → rank → summarise → save pipeline.
  */
 export async function runFetchNews() {
+  callCount = 0; // Reset call count at start of each news pipeline run
   const timestamp = new Date().toISOString();
   console.log(`\n${'═'.repeat(60)}`);
   console.log(`📰  Briefly News Agent — ${timestamp}`);
