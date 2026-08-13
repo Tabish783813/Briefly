@@ -35,29 +35,24 @@ const genAI = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : nul
 let callCount = 0;
 
 function selectModel(models) {
-  if (callCount == 0 || callCount == 1) {
+  if (callCount == 0 || callCount == 1 || callCount == 2) {
     callCount++;
     return models[0];
   }
-  else if (callCount == 2 || callCount == 3) {
+  else if (callCount == 3 || callCount == 4) {
     callCount++;
     return models[1];
   }
-  else if (callCount == 4) {
-    callCount++;
-    return models[2];
-  }
   else if (callCount == 5) {
     callCount = 0;
-    return models[2];
+    return models[1];
   }
 }
 
 // ── Model priority list ──────────────────────────────────────
 const MODELS = [
-  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-2.5-flash'
 ];
 
 // ── Fetch sources (only India & World) ───────────────────────
