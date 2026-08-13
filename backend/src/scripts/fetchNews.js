@@ -57,10 +57,7 @@ function selectModel(models) {
 const MODELS = [
   'gemini-3.5-flash',
   'gemini-3.1-flash-lite',
-  'gemini-3.6-flash',
-  'gemini-2.5-pro',
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite'
+  'gemini-2.5-flash'
 ];
 
 // ── Fetch sources (only India & World) ───────────────────────
@@ -149,7 +146,7 @@ async function callGeminiWithGrounding(prompt) {
       return text;
     }
   } catch (err) {
-    console.error(`  ⚠️  ${modelName} error : ${err?.message}`);
+    console.error(`  ⚠️  ${modelName} error : ${JSON.parse(err.message || '{}').error?.message || err.message}`);
     console.log(`  ⚠️  ${modelName} failed with grounding`);
   }
 
@@ -166,7 +163,7 @@ async function callGeminiWithGrounding(prompt) {
       return text;
     }
   } catch (err) {
-    console.error(`  ⚠️  ${modelName} error : ${err?.message}`);
+    console.error(`  ⚠️  ${modelName} error : ${JSON.parse(err.message || '{}').error?.message || err.message}`);
     console.log(`  ⚠️  ${modelName} failed without grounding`);
   }
   return null;
