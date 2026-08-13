@@ -31,7 +31,7 @@ const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 // ── Gemini client ─────────────────────────────────────────────
 const genAI = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
 
-//
+// model selector 
 let callCount = 0;
 
 function selectModel(models) {
@@ -53,31 +53,12 @@ function selectModel(models) {
   }
 }
 
-// ── Rate-limit cooldown tracker (module-level, persists across calls) ──
-const rateLimitedAt = new Map();          // modelName → Date.now() when 429 hit
-const RATE_LIMIT_COOLDOWN_MS = 61_000;    // 61 seconds
-
-function isModelAvailable(modelName) {
-  const limitedAt = rateLimitedAt.get(modelName);
-  if (!limitedAt) return true;
-  if (Date.now() - limitedAt >= RATE_LIMIT_COOLDOWN_MS) {
-    rateLimitedAt.delete(modelName);
-    console.log(`  🔄  ${modelName} cooldown expired — available again`);
-    return true;
-  }
-  return false;
-}
-
-function markRateLimited(modelName) {
-  rateLimitedAt.set(modelName, Date.now());
-}
-
 // ── Model priority list ──────────────────────────────────────
 const MODELS = [
   'gemini-3.5-flash',
   'gemini-3.1-flash-lite',
-  'gemini 3.1 Pro',
-  'gemini 3 Flash',
+  'gemini-3.1-pro-preview',
+  'gemini-3-flash',
   'gemini-2.5-pro',
   'gemini-2.5-flash',
   'gemini-2.5-flash-lite'
@@ -169,7 +150,8 @@ async function callGeminiWithGrounding(prompt) {
       return text;
     }
   } catch (err) {
-    console.log(`  ⚠️  ${modelName} failed`);
+    console.error(`  ⚠️  ${modelName} error : ${err}`);
+    console.log(`  ⚠️  ${modelName} failed with grounding`);
   }
 
   // Try WITHOUT grounding
@@ -185,7 +167,8 @@ async function callGeminiWithGrounding(prompt) {
       return text;
     }
   } catch (err) {
-    console.log(`  ⚠️  ${modelName} failed`);
+    console.error(`  ⚠️  ${modelName} error : ${err}`);
+    console.log(`  ⚠️  ${modelName} failed without grounding`);
   }
   return null;
 }
@@ -286,7 +269,7 @@ INSTRUCTIONS:
    - It must create genuine curiosity or urgency — make someone stop scrolling
    - Never clickbait — it must be honest and specific
    - Use a hook: a surprising number, a human angle, or a tension
-   - headline will be read by Indian Public so, choose word that must be understandable to the indian public
+   - headline will be read by Indian Public
    - Headline must sense logical and complete
 
 4. WRITE THE 60-WORD SUMMARY:
@@ -298,7 +281,7 @@ INSTRUCTIONS:
    - End with a line that leaves the reader thinking or feeling something
    - Write as if explaining to a smart friend — clear, vivid, compelling
    - The summary must contain information BEYOND what the snippet provides
-   - article will be read by Indian Public so, choose word that must be understandable to the indian public
+   - article will be read by Indian Public
    - article must sense logical and complete
 
 RESPOND IN THIS EXACT FORMAT (no markdown, no extra text):
