@@ -17,6 +17,7 @@ import {
   insertNews,
   getCategoryStats,
   getLatestHeadlines,
+  deleteOldArticles,
 } from '../services/newsService.js';
 
 const router = Router();
@@ -47,7 +48,7 @@ router.get('/', async (req, res) => {
       });
     }
 
-    const parsedLimit = limit ? Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100) : 20;
+    const parsedLimit = limit ? Math.min(Math.max(parseInt(limit, 10) || 20, 1), 10000) : 1000;
     const { data, error } = await getAllNews(category || null, parsedLimit);
 
     if (error) {

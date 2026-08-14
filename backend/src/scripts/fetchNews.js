@@ -19,7 +19,7 @@
 import dotenv from 'dotenv';
 import cron from 'node-cron';
 import { GoogleGenAI } from '@google/genai';
-import { insertNews } from '../services/newsService.js';
+import { deleteOldArticles, insertNews } from '../services/newsService.js';
 
 dotenv.config();
 
@@ -255,15 +255,7 @@ INSTRUCTIONS:
    India, World, Business, Technology, Sports, Health, Politics, Entertainment
    Choose based on the story's primary topic. If it's about India AND a specific topic (e.g. Indian business), choose the more specific category (Business). If it's primarily about Indian domestic affairs, choose India.
 
-3. WRITE THE HEADLINE:
-   - ONE headline, under 12 words
-   - It must create genuine curiosity or urgency — make someone stop scrolling
-   - Never clickbait — it must be honest and specific
-   - Use a hook: a surprising number, a human angle, or a tension
-   - headline will be read by Indian Public
-   - Headline must sense logical and complete
-
-4. WRITE THE 60-WORD SUMMARY:
+3. WRITE THE 60-WORD SUMMARY:
    - Under 50-70 words (±3 words tolerance)
    - Open with the most gripping fact, data point, or human detail you found from your research
    - Every sentence must earn its place — zero filler, zero generic phrases
@@ -274,6 +266,14 @@ INSTRUCTIONS:
    - The summary must contain information BEYOND what the snippet provides
    - article will be read by Indian Public
    - article must sense logical and complete
+
+4. WRITE THE HEADLINE:
+   - ONE headline, under 15 words
+   - It must create genuine curiosity or urgency — make someone stop scrolling
+   - Never clickbait — it must be honest and specific
+   - It will be read by Indian Public
+   - Headline must sense logical
+   - People should get the clear picture of the article by reading the headline
 
 RESPOND IN THIS EXACT FORMAT (no markdown, no extra text):
 CATEGORY: <category>
@@ -573,6 +573,16 @@ export function startNewsCron() {
       await runFetchNews();
     } catch (err) {
       console.error('[CRON] ❌  News fetch failed:', err.message);
+    }
+  });
+
+  // Deleting 3 days old articles on 6 AM everyday
+  cron.schedule('0 6 * * *', async () => {
+    console.log(`\n [CORN ${new Date().toISOString()}] 🧹 Deleting articles older than 3 days`)
+    try {
+      await deleteOldArticles();
+    } catch (err) {
+      console.error('[CRON] ❌  Database cleanup failed:', err.message);
     }
   });
 }

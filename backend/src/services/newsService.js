@@ -334,3 +334,19 @@ export async function insertNews(articles) {
 
   return { inserted: newArticles.length, skipped, errors: [] };
 }
+
+/* ── Deletion ──────────────────────────────────────────────── */
+/** Deleting the article which is older than 3 days*/
+export async function deleteOldArticles() {
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const { count, error } = await supabase
+    .from('news_articles')
+    .delete({ count: 'exact' })
+    .lt('created_at', threeDaysAgo);
+  if (error) {
+    console.log('Error deleting old articles: ', error);
+    return { count: 0, error };
+  }
+
+  return { count, error: null };
+}
