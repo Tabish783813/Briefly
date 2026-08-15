@@ -35,24 +35,34 @@ const genAI = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : nul
 let callCount = 0;
 
 function selectModel(models) {
-  if (callCount == 0 || callCount == 1 || callCount == 2) {
+  if (callCount == 0) {
     callCount++;
     return models[0];
   }
-  else if (callCount == 3 || callCount == 4) {
+  else if (callCount == 1) {
     callCount++;
     return models[1];
   }
+  else if (callCount == 2) {
+    callCount++;
+    return models[2];
+  }
+  else if (callCount == 3 || callCount == 4) {
+    callCount++;
+    return models[3];
+  }
   else if (callCount == 5) {
     callCount = 0;
-    return models[1];
+    return models[3];
   }
 }
 
 // ── Model priority list ──────────────────────────────────────
 const MODELS = [
+  'gemini-3.7-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
 ];
 
 // ── Fetch sources (only India & World) ───────────────────────
@@ -101,7 +111,7 @@ async function fetchFromNewsAPI(sourceConfig) {
 async function callGemini(prompt) {
   if (!genAI) return null;
 
-  const modelName = MODELS[0]
+  const modelName = MODELS[3];
 
   try {
     const response = await genAI.models.generateContent({
@@ -260,18 +270,17 @@ INSTRUCTIONS:
    - Open with the most gripping fact, data point, or human detail you found from your research
    - Every sentence must earn its place — zero filler, zero generic phrases
    - Include at least 1 specific data point or statistic from your research
-   - Mix short punchy sentences with one longer one for rhythm
    - End with a line that leaves the reader thinking or feeling something
    - Write as if explaining to a smart friend — clear, vivid, compelling
-   - The summary must contain information BEYOND what the snippet provides
-   - article will be read by Indian Public
-   - article must sense logical and complete
+   - The Summary will be read by Indian Public so use english words which is generally used in india and don't use english words which is not common in india
+   - Summary must sense logical and complete
+   - People should get the clear picture of the article/event by reading the summary
 
 4. WRITE THE HEADLINE:
    - ONE headline, under 15 words
    - It must create genuine curiosity or urgency — make someone stop scrolling
    - Never clickbait — it must be honest and specific
-   - It will be read by Indian Public
+   - It will be read by Indian Public so use english words which is generally used in india and don't use english words which is not common in india
    - Headline must sense logical
    - People should get the clear picture of the article by reading the headline
 
@@ -574,16 +583,20 @@ export function startNewsCron() {
     } catch (err) {
       console.error('[CRON] ❌  News fetch failed:', err.message);
     }
+  }, {
+    timezone: 'Asia/Kolkata'
   });
 
   // Deleting 3 days old articles on 6 AM everyday
   cron.schedule('0 6 * * *', async () => {
-    console.log(`\n [CORN ${new Date().toISOString()}] 🧹 Deleting articles older than 3 days`)
+    console.log(`\n[CRON ${new Date().toISOString()}] 🧹 Deleting articles older than 3 days`);
     try {
       await deleteOldArticles();
     } catch (err) {
       console.error('[CRON] ❌  Database cleanup failed:', err.message);
     }
+  }, {
+    timezone: 'Asia/Kolkata'
   });
 }
 

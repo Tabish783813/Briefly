@@ -336,17 +336,46 @@ export async function insertNews(articles) {
 }
 
 /* ── Deletion ──────────────────────────────────────────────── */
-/** Deleting the article which is older than 3 days*/
+/** Deleting articles older than 3 days */
 export async function deleteOldArticles() {
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
-  const { count, error } = await supabase
-    .from('news_articles')
-    .delete({ count: 'exact' })
-    .lt('created_at', threeDaysAgo);
-  if (error) {
-    console.log('Error deleting old articles: ', error);
-    return { count: 0, error };
+
+  if (!USE_LOCAL_DB) {
+    try {
+      const { count, error } = await supabase
+        .from('news_articles')
+        .delete({ count: 'exact' })
+        .lt('published_at', threeDaysAgo);
+
+      if (!error) {
+        console.log(`🧹 Deleted ${count ?? 0} article(s) older than 3 days from Supabase.`);
+        return { count: count ?? 0, error: null };
+      }
+
+      if (error.message && (error.message.includes('news_articles') || error.message.includes('Could not find the table'))) {
+        console.warn('⚠️ Supabase table not found during deleteOldArticles. Falling back to local file DB.');
+      } else {
+        throw error;
+      }
+    } catch (supabaseError) {
+      console.error('🔌 Supabase deleteOldArticles failed. Using local fallback:', supabaseError.message);
+    }
   }
 
-  return { count, error: null };
+  // Fallback to local file database
+  const localArticles = await readLocalNews();
+  const threeDaysAgoTime = new Date(threeDaysAgo).getTime();
+
+  const filtered = localArticles.filter((a) => {
+    const pubTime = new Date(a.published_at).getTime();
+    return !isNaN(pubTime) && pubTime >= threeDaysAgoTime;
+  });
+
+  const deletedCount = localArticles.length - filtered.length;
+  if (deletedCount > 0) {
+    await writeLocalNews(filtered);
+    console.log(`🧹 Deleted ${deletedCount} article(s) older than 3 days from news_data.json.`);
+  }
+
+  return { count: deletedCount, error: null };
 }
