@@ -41,6 +41,9 @@ async function readLocalNews() {
       if (a.is_active === undefined) {
         a.is_active = true;
       }
+      if (!a.language) {
+        a.language = 'en';
+      }
     });
 
     return articles;
@@ -66,18 +69,20 @@ async function writeLocalNews(articles) {
 /* ── Queries ────────────────────────────────────────────────── */
 
 /**
- * Fetch news articles, optionally filtered by category.
+ * Fetch news articles, optionally filtered by category and language.
  * @param {string|null} category  – Category name (e.g. "India", "Business")
  * @param {number}      limit     – Max rows to return (default 20)
+ * @param {string}      language  – Language code ("en" or "hi", default "en")
  * @returns {Promise<Object>}     – { data, error }
  */
-export async function getAllNews(category = null, limit = 20) {
+export async function getAllNews(category = null, limit = 20, language = 'en') {
   if (!USE_LOCAL_DB) {
     try {
       let query = supabase
         .from('news_articles')
         .select('*')
         .eq('is_active', true)
+        .eq('language', language)
         .order('published_at', { ascending: false })
         .limit(limit);
 
@@ -104,7 +109,9 @@ export async function getAllNews(category = null, limit = 20) {
 
   // Fallback to local file database
   const localArticles = await readLocalNews();
-  let filtered = localArticles.filter((a) => a.is_active !== false);
+  let filtered = localArticles.filter(
+    (a) => a.is_active !== false && (a.language || 'en') === language
+  );
 
   if (category) {
     filtered = filtered.filter((a) => a.category === category);
@@ -160,15 +167,17 @@ export async function getNewsById(id) {
 /**
  * Return the latest N headlines (for the ticker component).
  * @param {number} limit
+ * @param {string} language – Language code ("en" or "hi", default "en")
  * @returns {Promise<Object>} – { data, error }
  */
-export async function getLatestHeadlines(limit = 10) {
+export async function getLatestHeadlines(limit = 10, language = 'en') {
   if (!USE_LOCAL_DB) {
     try {
       const { data, error } = await supabase
         .from('news_articles')
-        .select('id, headline, category, published_at')
+        .select('id, headline, category, language, published_at')
         .eq('is_active', true)
+        .eq('language', language)
         .order('published_at', { ascending: false })
         .limit(limit);
 
@@ -189,7 +198,7 @@ export async function getLatestHeadlines(limit = 10) {
   // Fallback to local file database
   const localArticles = await readLocalNews();
   const sorted = localArticles
-    .filter((a) => a.is_active !== false)
+    .filter((a) => a.is_active !== false && (a.language || 'en') === language)
     .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
     .slice(0, limit)
     .map((a) => ({
@@ -197,6 +206,7 @@ export async function getLatestHeadlines(limit = 10) {
       headline: a.headline,
       headline_hindi: a.headline_hindi,
       category: a.category,
+      language: a.language || 'en',
       published_at: a.published_at,
     }));
 
@@ -206,16 +216,18 @@ export async function getLatestHeadlines(limit = 10) {
 /* ── Aggregation ────────────────────────────────────────────── */
 
 /**
- * Count articles per category.
+ * Count articles per category for a given language.
+ * @param {string} language – Language code ("en" or "hi", default "en")
  * @returns {Promise<Object>} – { data, error }
  */
-export async function getCategoryStats() {
+export async function getCategoryStats(language = 'en') {
   if (!USE_LOCAL_DB) {
     try {
       const { data, error } = await supabase
         .from('news_articles')
         .select('category')
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .eq('language', language);
 
       if (!error) {
         const stats = data.reduce((acc, row) => {
@@ -242,7 +254,9 @@ export async function getCategoryStats() {
 
   // Fallback to local file database
   const localArticles = await readLocalNews();
-  const activeArticles = localArticles.filter((a) => a.is_active !== false);
+  const activeArticles = localArticles.filter(
+    (a) => a.is_active !== false && (a.language || 'en') === language
+  );
 
   const stats = activeArticles.reduce((acc, row) => {
     acc[row.category] = (acc[row.category] || 0) + 1;
@@ -259,7 +273,7 @@ export async function getCategoryStats() {
 /* ── Mutations ──────────────────────────────────────────────── */
 
 /**
- * Bulk-insert articles, silently skipping any whose headline already exists.
+ * Bulk-insert articles, silently skipping any whose headline or (original_title, language) already exists.
  * @param {Array<Object>} articles – Array of article objects
  * @returns {Promise<Object>}      – { inserted, skipped, errors }
  */
@@ -268,18 +282,48 @@ export async function insertNews(articles) {
     return { inserted: 0, skipped: 0, errors: ['No articles provided.'] };
   }
 
+  const normalizedArticles = articles.map((a) => ({
+    ...a,
+    language: a.language || 'en',
+  }));
+
+  const filterUnseen = (existingRows) => {
+    const existingHeadlines = new Set();
+    const existingOriginalLang = new Set();
+
+    for (const row of existingRows || []) {
+      if (row.headline) existingHeadlines.add(row.headline.trim());
+      if (row.original_title) {
+        existingOriginalLang.add(`${row.original_title.trim()}::${row.language || 'en'}`);
+      }
+    }
+
+    const seenHeadlines = new Set();
+    const seenOriginalLang = new Set();
+
+    return normalizedArticles.filter((a) => {
+      const headlineKey = a.headline?.trim();
+      const origKey = a.original_title ? `${a.original_title.trim()}::${a.language}` : null;
+
+      if (!headlineKey) return false;
+      if (existingHeadlines.has(headlineKey) || seenHeadlines.has(headlineKey)) return false;
+      if (origKey && (existingOriginalLang.has(origKey) || seenOriginalLang.has(origKey))) return false;
+
+      seenHeadlines.add(headlineKey);
+      if (origKey) seenOriginalLang.add(origKey);
+      return true;
+    });
+  };
+
   if (!USE_LOCAL_DB) {
     try {
-      const headlines = articles.map((a) => a.headline);
       const { data: existing, error: fetchError } = await supabase
         .from('news_articles')
-        .select('headline')
-        .in('headline', headlines);
+        .select('headline, original_title, language');
 
       if (!fetchError) {
-        const existingSet = new Set((existing || []).map((r) => r.headline));
-        const newArticles = articles.filter((a) => !existingSet.has(a.headline));
-        const skipped = articles.length - newArticles.length;
+        const newArticles = filterUnseen(existing);
+        const skipped = normalizedArticles.length - newArticles.length;
 
         if (newArticles.length === 0) {
           return { inserted: 0, skipped, errors: [] };
@@ -309,10 +353,8 @@ export async function insertNews(articles) {
 
   // Fallback to local file database
   const localArticles = await readLocalNews();
-  const existingSet = new Set(localArticles.map((a) => a.headline));
-
-  const newArticles = articles.filter((a) => !existingSet.has(a.headline));
-  const skipped = articles.length - newArticles.length;
+  const newArticles = filterUnseen(localArticles);
+  const skipped = normalizedArticles.length - newArticles.length;
 
   if (newArticles.length > 0) {
     newArticles.forEach((a) => {

@@ -11,7 +11,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 
 import newsRoutes from './routes/news.js';
-import { startNewsCron } from './scripts/fetchNews.js';
+import { startNewsCron } from './scripts/cron.js';
 
 // ── Load environment variables (reloaded) ─────────────────────
 dotenv.config();

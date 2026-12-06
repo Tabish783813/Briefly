@@ -34,12 +34,14 @@ const VALID_CATEGORIES = new Set([
   'Politics',
 ]);
 
+const VALID_LANGUAGES = new Set(['en', 'hi']);
+
 /* ─────────────────────────────────────────────────────────── */
 /*  GET /api/news                                              */
 /* ─────────────────────────────────────────────────────────── */
 router.get('/', async (req, res) => {
   try {
-    const { category, limit } = req.query;
+    const { category, limit, language } = req.query;
 
     // Validate category if supplied
     if (category && !VALID_CATEGORIES.has(category)) {
@@ -48,8 +50,15 @@ router.get('/', async (req, res) => {
       });
     }
 
+    // Validate language if supplied
+    if (language && !VALID_LANGUAGES.has(language)) {
+      return res.status(400).json({
+        error: `Invalid language "${language}". Allowed: ${[...VALID_LANGUAGES].join(', ')}`,
+      });
+    }
+
     const parsedLimit = limit ? Math.min(Math.max(parseInt(limit, 10) || 20, 1), 10000) : 1000;
-    const { data, error } = await getAllNews(category || null, parsedLimit);
+    const { data, error } = await getAllNews(category || null, parsedLimit, language || 'en');
 
     if (error) {
       console.error('GET /api/news error:', error.message);
@@ -66,9 +75,17 @@ router.get('/', async (req, res) => {
 /* ─────────────────────────────────────────────────────────── */
 /*  GET /api/news/categories/stats                             */
 /* ─────────────────────────────────────────────────────────── */
-router.get('/categories/stats', async (_req, res) => {
+router.get('/categories/stats', async (req, res) => {
   try {
-    const { data, error } = await getCategoryStats();
+    const { language } = req.query;
+
+    if (language && !VALID_LANGUAGES.has(language)) {
+      return res.status(400).json({
+        error: `Invalid language "${language}". Allowed: ${[...VALID_LANGUAGES].join(', ')}`,
+      });
+    }
+
+    const { data, error } = await getCategoryStats(language || 'en');
 
     if (error) {
       console.error('GET /api/news/categories/stats error:', error.message);
@@ -87,11 +104,19 @@ router.get('/categories/stats', async (_req, res) => {
 /* ─────────────────────────────────────────────────────────── */
 router.get('/headlines', async (req, res) => {
   try {
+    const { language } = req.query;
+
+    if (language && !VALID_LANGUAGES.has(language)) {
+      return res.status(400).json({
+        error: `Invalid language "${language}". Allowed: ${[...VALID_LANGUAGES].join(', ')}`,
+      });
+    }
+
     const limit = req.query.limit
       ? Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50)
       : 10;
 
-    const { data, error } = await getLatestHeadlines(limit);
+    const { data, error } = await getLatestHeadlines(limit, language || 'en');
 
     if (error) {
       console.error('GET /api/news/headlines error:', error.message);
@@ -162,6 +187,11 @@ router.post('/', async (req, res) => {
       if (!VALID_CATEGORIES.has(article.category)) {
         return res.status(400).json({
           error: `Article at index ${i} has invalid category "${article.category}".`,
+        });
+      }
+      if (article.language && !VALID_LANGUAGES.has(article.language)) {
+        return res.status(400).json({
+          error: `Article at index ${i} has invalid language "${article.language}".`,
         });
       }
     }

@@ -5,11 +5,13 @@ const AUTO_REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
 
 export interface Article {
   id?: string;
+  original_title?: string;
   headline: string;
   headline_hindi?: string;
   summary: string;
   summary_hindi?: string;
   category: string;
+  language?: 'en' | 'hi';
   source: string;
   source_url: string;
   image_url?: string;
@@ -31,7 +33,7 @@ interface UseNewsResult {
  * Custom hook for fetching and managing news data.
  * Falls back to embedded data if the API is unreachable.
  */
-export function useNews(activeCategory: string = 'All'): UseNewsResult {
+export function useNews(activeCategory: string = 'All', lang: 'en' | 'hi' = 'en'): UseNewsResult {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +45,11 @@ export function useNews(activeCategory: string = 'All'): UseNewsResult {
     setError(null);
 
     try {
-      const url =
-        activeCategory === 'All'
-          ? `${API_BASE_URL}/news`
-          : `${API_BASE_URL}/news?category=${encodeURIComponent(activeCategory)}`;
+      const params = new URLSearchParams({ language: lang });
+      if (activeCategory !== 'All') {
+        params.set('category', activeCategory);
+      }
+      const url = `${API_BASE_URL}/news?${params.toString()}`;
 
       const response = await fetch(url);
 
@@ -80,7 +83,7 @@ export function useNews(activeCategory: string = 'All'): UseNewsResult {
     } finally {
       setLoading(false);
     }
-  }, [activeCategory]);
+  }, [activeCategory, lang]);
 
   const refreshNews = useCallback(() => {
     fetchNews();

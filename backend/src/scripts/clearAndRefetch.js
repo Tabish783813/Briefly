@@ -5,7 +5,7 @@
 
 import dotenv from 'dotenv';
 import supabase from '../config/supabase.js';
-import { runFetchNews } from './fetchNews.js';
+import { runFetchNews } from './runFetchNews.js';
 
 dotenv.config();
 

@@ -75,12 +75,9 @@
 
 .header-brand h1 {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  background: linear-gradient(135deg, var(--text-primary) 30%, var(--accent) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .badge {
@@ -141,6 +138,38 @@
   transition: transform var(--transition-normal);
 }
 
+/* Theme Toggle Button (matching refresh button) */
+.btn-theme-toggle {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-theme-toggle:hover {
+  background: var(--bg-tertiary);
+  color: var(--accent);
+  border-color: var(--accent-glow);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.theme-icon {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--transition-normal);
+}
+
+.btn-theme-toggle:active .theme-icon {
+  transform: scale(0.9);
+}
+
 /* Language Toggle */
 .language-toggle {
   display: flex;
@@ -199,7 +228,8 @@
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   padding: 8px 16px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);        /* <-- Changed from var(--radius-full) */
+  font-family: var(--font-label);         /* <-- Added to use Work Sans / Inter */
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -306,20 +336,18 @@
 
 .news-headline {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.35;
   color: var(--text-primary);
+  letter-spacing: -0.2px;
   transition: color var(--transition-fast);
 }
 
-.news-card:hover .news-headline {
-  color: var(--accent-light);
-}
-
 .news-summary {
-  font-size: 14px;
-  line-height: 1.6;
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.65;
   color: var(--text-secondary);
 }
 

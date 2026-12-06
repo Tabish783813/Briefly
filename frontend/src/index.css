@@ -1,37 +1,53 @@
 :root {
+  /* Typography Tokens */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-label: 'Inter', system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
 
-  /* Theme color tokens - Saffron-accented dark mode by default */
-  --bg-primary: #0a0b0e;
-  --bg-secondary: #12141c;
-  --bg-tertiary: #1b1e2a;
-  --bg-glass: rgba(18, 20, 28, 0.7);
-  --bg-glass-hover: rgba(27, 30, 42, 0.8);
-  
-  --border-color: #222634;
-  --border-color-glow: rgba(255, 107, 53, 0.2);
-  
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  
-  --accent: #ff6b35; /* Saffron Accent */
-  --accent-rgb: 255, 107, 53;
-  --accent-light: #ff8558;
-  --accent-glow: rgba(255, 107, 53, 0.15);
-  
-  --success: #10b981;
-  --error: #ef4444;
+  /* === DARK MODE TOKENS (Image 1) === */
+  --color-primary: #FF6B35;
+  --color-primary-rgb: 255, 107, 53;
+  --color-secondary: #171B22;
+  --color-tertiary: #00A7CB;
+  --color-neutral: #0B0D10;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --shadow-glow: 0 0 20px 0 rgba(255, 107, 53, 0.1);
+  /* Backgrounds */
+  --bg-primary: #0B0D10;            /* Neutral #0B0D10 */
+  --bg-secondary: #171B22;          /* Secondary #171B22 */
+  --bg-tertiary: #202530;           /* Elevated pill & input tracks */
+  --bg-glass: rgba(23, 27, 34, 0.75);
+  --bg-glass-hover: rgba(32, 37, 48, 0.85);
+
+  /* Borders */
+  --border-color: #262B37;
+  --border-color-glow: rgba(255, 107, 53, 0.25);
+
+  /* Text Colors */
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --text-warm: #E9D2C7;             /* Peach text from style guide */
+
+  /* Accents */
+  --accent: #FF6B35;
+  --accent-rgb: 255, 107, 53;
+  --accent-light: #FF8558;
+  --accent-glow: rgba(255, 107, 53, 0.18);
+  --accent-cyan: #00A7CB;
+
+  --success: #10B981;
+  --error: #EF4444;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 10px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 24px 0 rgba(255, 107, 53, 0.15);
 
   --radius-sm: 6px;
-  --radius-md: 12px;
+  --radius-md: 14px;
   --radius-lg: 20px;
   --radius-full: 9999px;
 
@@ -42,31 +58,102 @@
   color-scheme: dark;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.5;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-body);
 }
 
-/* Fallback light mode support if browser prefers light mode */
+/* === LIGHT MODE TOKENS (Image 2) === */
+/* 1. Explicit manual toggle to light mode */
+:root[data-theme="light"] {
+  /* Editorial Light Typography */
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-body: 'Work Sans', system-ui, sans-serif;
+  --font-label: 'Work Sans', system-ui, sans-serif;
+
+  /* Color Palette */
+  --color-primary: #FF6B35;
+  --color-primary-dark: #B83E00;   /* Rust orange from primary button in image 2 */
+  --color-secondary: #0F172A;
+  --color-tertiary: #334155;
+  --color-neutral: #64748B;
+
+  /* Backgrounds: Fresh light blue/slate canvas */
+  --bg-primary: #EAF1FB;           /* Icy soft blue from image 2 canvas */
+  --bg-secondary: #FFFFFF;         /* Crisp white cards */
+  --bg-tertiary: #DCE7F7;          /* Track / pill / search bar bg */
+  --bg-glass: rgba(255, 255, 255, 0.85);
+  --bg-glass-hover: rgba(235, 243, 253, 0.95);
+
+  /* Borders */
+  --border-color: #D3DFEE;
+  --border-color-glow: rgba(255, 107, 53, 0.2);
+
+  /* Text */
+  --text-primary: #0F172A;         /* Deep Navy #0F172A */
+  --text-secondary: #334155;       /* Slate #334155 */
+  --text-muted: #64748B;          /* Neutral #64748B */
+  --text-warm: #5A3828;            /* Warm brown from Image 2 Body Aa */
+
+  /* Accents */
+  --accent: #B83E00;               /* Deeper Rust Orange for contrast against light bg */
+  --accent-rgb: 184, 62, 0;
+  --accent-light: #FF6B35;
+  --accent-glow: rgba(255, 107, 53, 0.12);
+  --accent-cyan: #334155;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 12px 24px -2px rgba(15, 23, 42, 0.08);
+  --shadow-glow: 0 0 20px 0 rgba(255, 107, 53, 0.1);
+
+  color-scheme: light;
+}
+
+/* 2. System preference fallback (only when no explicit dark mode is chosen) */
 @media (prefers-color-scheme: light) {
-  :root {
-    --bg-primary: #f8fafc;
-    --bg-secondary: #ffffff;
-    --bg-tertiary: #f1f5f9;
-    --bg-glass: rgba(255, 255, 255, 0.8);
-    --bg-glass-hover: rgba(248, 250, 252, 0.9);
-    
-    --border-color: #e2e8f0;
-    --border-color-glow: rgba(255, 107, 53, 0.15);
-    
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #94a3b8;
-    
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+  :root:not([data-theme="dark"]) {
+    /* Editorial Light Typography */
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-body: 'Work Sans', system-ui, sans-serif;
+    --font-label: 'Work Sans', system-ui, sans-serif;
+
+    /* Color Palette */
+    --color-primary: #FF6B35;
+    --color-primary-dark: #B83E00;   /* Rust orange from primary button in image 2 */
+    --color-secondary: #0F172A;
+    --color-tertiary: #334155;
+    --color-neutral: #64748B;
+
+    /* Backgrounds: Fresh light blue/slate canvas */
+    --bg-primary: #EAF1FB;           /* Icy soft blue from image 2 canvas */
+    --bg-secondary: #FFFFFF;         /* Crisp white cards */
+    --bg-tertiary: #DCE7F7;          /* Track / pill / search bar bg */
+    --bg-glass: rgba(255, 255, 255, 0.85);
+    --bg-glass-hover: rgba(235, 243, 253, 0.95);
+
+    /* Borders */
+    --border-color: #D3DFEE;
+    --border-color-glow: rgba(255, 107, 53, 0.2);
+
+    /* Text */
+    --text-primary: #0F172A;         /* Deep Navy #0F172A */
+    --text-secondary: #334155;       /* Slate #334155 */
+    --text-muted: #64748B;          /* Neutral #64748B */
+    --text-warm: #5A3828;            /* Warm brown from Image 2 Body Aa */
+
+    /* Accents */
+    --accent: #B83E00;               /* Deeper Rust Orange for contrast against light bg */
+    --accent-rgb: 184, 62, 0;
+    --accent-light: #FF6B35;
+    --accent-glow: rgba(255, 107, 53, 0.12);
+    --accent-cyan: #334155;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 12px 24px -2px rgba(15, 23, 42, 0.08);
+    --shadow-glow: 0 0 20px 0 rgba(255, 107, 53, 0.1);
+
     color-scheme: light;
   }
 }

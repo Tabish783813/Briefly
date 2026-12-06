@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "fetch-news": "node src/scripts/fetchNews.js",
-    "seed": "node src/scripts/seedNews.js"
+    "fetch-news": "node src/scripts/cron.js",
+    "seed": "node src/scripts/seedNews.js",
+    "scrapeAajTak": "node src/scripts/scrapeAajTak.js"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
@@ -16,6 +17,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^4.21.0",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0"
   }
 }
