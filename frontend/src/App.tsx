@@ -179,7 +179,6 @@ function App() {
         <div className="header-brand">
           <span className="logo-emoji">⚡</span>
           <h1>Briefly</h1>
-          <span className="badge">AI News</span>
         </div>
 
         <div className="header-meta">
