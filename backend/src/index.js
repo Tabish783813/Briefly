@@ -11,6 +11,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 
 import newsRoutes from './routes/news.js';
+import searchRoutes from './search/searchRoutes.js';
 import { startNewsCron } from './scripts/cron.js';
 
 // ── Load environment variables (reloaded) ─────────────────────
@@ -39,6 +40,7 @@ app.get('/api/health', (_req, res) => {
 
 // ── Mount routes ──────────────────────────────────────────────
 app.use('/api/news', newsRoutes);
+app.use('/api/search', searchRoutes);
 
 // ── 404 fallback ──────────────────────────────────────────────
 app.use((_req, res) => {

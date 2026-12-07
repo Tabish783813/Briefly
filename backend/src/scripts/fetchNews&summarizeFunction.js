@@ -115,23 +115,23 @@ export async function fetchAllFromNewsAPI() {
 async function callGeminiWithGrounding(prompt) {
   if (!genAI) return null;
   const modelName = selectModel(MODELS);
-  // Try WITH grounding
-  try {
-    const response = await genAI.models.generateContent({
-      model: modelName,
-      contents: prompt,
-      config: { tools: [{ googleSearch: {} }] },
-    });
+  // // Try WITH grounding
+  // try {
+  //   const response = await genAI.models.generateContent({
+  //     model: modelName,
+  //     contents: prompt,
+  //     config: { tools: [{ googleSearch: {} }] },
+  //   });
 
-    const text = response?.text?.trim();
-    if (text) {
-      console.log(`  ✨  Summarised with ${modelName} + Search Grounding`);
-      return text;
-    }
-  } catch (err) {
-    console.error(`  ⚠️  ${modelName} error : ${JSON.parse(err.message || '{}').error?.message || err.message}`);
-    console.log(`  ⚠️  ${modelName} failed with grounding`);
-  }
+  //   const text = response?.text?.trim();
+  //   if (text) {
+  //     console.log(`  ✨  Summarised with ${modelName} + Search Grounding`);
+  //     return text;
+  //   }
+  // } catch (err) {
+  //   console.error(`  ⚠️  ${modelName} error : ${JSON.parse(err.message || '{}').error?.message || err.message}`);
+  //   console.log(`  ⚠️  ${modelName} failed with grounding`);
+  // }
 
   // Try WITHOUT grounding
   try {

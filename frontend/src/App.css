@@ -107,7 +107,8 @@
   color: var(--text-primary);
 }
 
-.btn-refresh {
+/* Search Toggle Button (replaced refresh button) */
+.btn-search-toggle {
   background: transparent;
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
@@ -121,21 +122,177 @@
   transition: all var(--transition-fast);
 }
 
-.btn-refresh:hover {
+.btn-search-toggle:hover,
+.btn-search-toggle.active {
   background: var(--bg-tertiary);
   color: var(--accent);
   border-color: var(--accent-glow);
   box-shadow: 0 0 10px var(--accent-glow);
 }
 
-.btn-refresh:active .refresh-icon {
-  transform: rotate(180deg);
+.search-icon {
+  width: 17px;
+  height: 17px;
+  transition: transform var(--transition-fast);
 }
 
-.refresh-icon {
-  width: 18px;
-  height: 18px;
-  transition: transform var(--transition-normal);
+.btn-search-toggle:active .search-icon {
+  transform: scale(0.9);
+}
+
+/* Expandable Search Panel */
+.search-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  animation: slideDownSearch 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideDownSearch {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-icon {
+  position: absolute;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 9px 36px 9px 38px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.btn-clear-search {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.btn-clear-search:hover {
+  color: var(--text-primary);
+  background: var(--border-color);
+}
+
+.btn-search-submit {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 9px 18px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.btn-search-submit:hover:not(:disabled) {
+  background: var(--accent-light);
+}
+
+.btn-search-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.search-inline-error {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--error);
+  padding-left: 6px;
+}
+
+.search-status-bar {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.btn-exit-search {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-exit-search:hover {
+  color: var(--accent-light);
+  text-decoration: underline;
+}
+
+.search-category-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-glow);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
 }
 
 /* Theme Toggle Button (matching refresh button) */
